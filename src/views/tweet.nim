@@ -15,7 +15,7 @@ proc renderMiniAvatar(user: User; prefs: Prefs): VNode =
     img(class=(prefs.getAvatarClass & " mini"), src=url)
 
 proc renderHeader(tweet: Tweet; retweet: string; pinned: bool; prefs: Prefs): VNode =
-  buildHtml(tdiv):
+  buildHtml(header(`aria-label`="Tweet header")):
     if pinned:
       tdiv(class="pinned"):
         span: icon "pin", "Pinned Tweet"
@@ -24,7 +24,8 @@ proc renderHeader(tweet: Tweet; retweet: string; pinned: bool; prefs: Prefs): VN
         span: icon "retweet", retweet & " retweeted"
 
     tdiv(class="tweet-header"):
-      a(class="tweet-avatar", href=("/" & tweet.user.username)):
+      a(class="tweet-avatar", href=("/" & tweet.user.username),
+        `aria-label`=("Avatar for " & tweet.user.fullname)):
         var size = "_bigger"
         if not prefs.autoplayGifs and tweet.user.userPic.endsWith("gif"):
           size = "_400x400"
@@ -44,7 +45,7 @@ proc renderAlbum(tweet: Tweet): VNode =
     groups = if tweet.photos.len < 3: @[tweet.photos]
              else: tweet.photos.distribute(2)
 
-  buildHtml(tdiv(class="attachments")):
+  buildHtml(tdiv(class="attachments", role="group", `aria-label`="Photo attachments")):
     for i, photos in groups:
       let margin = if i > 0: ".25em" else: ""
       tdiv(class="gallery-row", style={marginTop: margin}):
@@ -127,7 +128,7 @@ proc renderGif(gif: Gif; prefs: Prefs): VNode =
           source(src=getPicUrl(gif.url), `type`="video/mp4")
 
 proc renderPoll(poll: Poll): VNode =
-  buildHtml(tdiv(class="poll")):
+  buildHtml(tdiv(class="poll", role="figure", `aria-label`="Poll")):
     for i in 0 ..< poll.options.len:
       let
         leader = if poll.leader == i: " leader" else: ""
@@ -181,16 +182,16 @@ func formatStat(stat: int): string =
   else: ""
 
 proc renderStats(stats: TweetStats; views: string; tweet: Tweet): VNode =
-  buildHtml(tdiv(class="tweet-stats")):
-    a(href=getLink(tweet)):
+  buildHtml(footer(class="tweet-stats", `aria-label`="Tweet actions")):
+    a(href=getLink(tweet), `aria-label`=(formatStat(stats.replies) & " replies")):
       span(class="tweet-stat"): icon "comment", formatStat(stats.replies)
-    a(href=getLink(tweet, false) & "/retweeters"):
+    a(href=getLink(tweet, false) & "/retweeters", `aria-label`=(formatStat(stats.retweets) & " retweets")):
       span(class="tweet-stat"): icon "retweet", formatStat(stats.retweets)
-    a(href="/search?q=quoted_tweet_id:" & $tweet.id):
+    a(href="/search?q=quoted_tweet_id:" & $tweet.id, `aria-label`=(formatStat(stats.quotes) & " quotes")):
       span(class="tweet-stat"): icon "quote", formatStat(stats.quotes)
-    a(href=getLink(tweet, false) & "/favoriters"):
+    a(href=getLink(tweet, false) & "/favoriters", `aria-label`=(formatStat(stats.likes) & " likes")):
       span(class="tweet-stat"): icon "heart", formatStat(stats.likes)
-    a(href=getLink(tweet)):
+    a(href=getLink(tweet), `aria-label`=(if views.len > 0: insertSep(views, ',') & " views" else: "")):
       if views.len > 0:
         span(class="tweet-stat"): icon "play", insertSep(views, ',')
 
@@ -236,7 +237,7 @@ proc renderQuote(quote: Tweet; prefs: Prefs; path: string): VNode =
         else:
           text "This tweet is unavailable"
 
-  buildHtml(tdiv(class="quote quote-big")):
+  buildHtml(tdiv(class="quote quote-big", role="article", `aria-label`=("Quoted tweet by " & quote.user.fullname))):
     a(class="quote-link", href=getLink(quote))
 
     tdiv(class="tweet-name-row"):
@@ -303,7 +304,8 @@ proc renderTweet*(tweet: Tweet; prefs: Prefs; path: string; class=""; index=0;
     tweet = tweet.retweet.get
     retweet = fullTweet.user.fullname
 
-  buildHtml(tdiv(class=("timeline-item " & divClass))):
+  buildHtml(article(class=("timeline-item " & divClass),
+                    `aria-label`=("Tweet by " & tweet.user.fullname))):
     if not mainTweet:
       a(class="tweet-link", href=getLink(tweet))
 
@@ -319,7 +321,7 @@ proc renderTweet*(tweet: Tweet; prefs: Prefs; path: string; class=""; index=0;
       if prefs.bidiSupport:
         tweetClass &= " tweet-bidi"
 
-      tdiv(class=tweetClass, dir="auto"):
+      p(class=tweetClass, dir="auto", itemprop="articleBody"):
         verbatim replaceUrls(tweet.text, prefs) & renderLocation(tweet)
 
       if tweet.attribution.isSome:
@@ -361,7 +363,7 @@ proc renderTweetEmbed*(tweet: Tweet; path: string; prefs: Prefs; cfg: Config; re
     renderHead(prefs, cfg, req)
 
     body:
-      tdiv(class="tweet-embed"):
+      tdiv(class="tweet-embed", role="article"):
         renderTweet(tweet, prefs, path, mainTweet=true)
 
   result = doctype & $node

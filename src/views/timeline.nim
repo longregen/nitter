@@ -56,11 +56,12 @@ proc renderThread(thread: Tweets; prefs: Prefs; path: string): VNode =
                   index=i, last=(i == thread.high), showThread=show)
 
 proc renderUser(user: User; prefs: Prefs): VNode =
-  buildHtml(tdiv(class="timeline-item")):
+  buildHtml(article(class="timeline-item", `aria-label`=("Profile: " & user.fullname))):
     a(class="tweet-link", href=("/" & user.username))
     tdiv(class="tweet-body profile-result"):
       tdiv(class="tweet-header"):
-        a(class="tweet-avatar", href=("/" & user.username)):
+        a(class="tweet-avatar", href=("/" & user.username),
+          `aria-label`=("Avatar for " & user.fullname)):
           genImg(user.getUserPic("_bigger"), class=prefs.getAvatarClass)
 
         tdiv(class="tweet-name-row"):
@@ -72,7 +73,7 @@ proc renderUser(user: User; prefs: Prefs): VNode =
         verbatim replaceUrls(user.bio, prefs)
 
 proc renderTimelineUsers*(results: Result[User]; prefs: Prefs; path=""): VNode =
-  buildHtml(tdiv(class="timeline")):
+  buildHtml(tdiv(class="timeline", role="feed", `aria-label`="User results")):
     if not results.beginning:
       renderNewer(results.query, path)
 
@@ -89,7 +90,7 @@ proc renderTimelineUsers*(results: Result[User]; prefs: Prefs; path=""): VNode =
 
 proc renderTimelineTweets*(results: Timeline; prefs: Prefs; path: string;
                            pinned=none(Tweet)): VNode =
-  buildHtml(tdiv(class="timeline")):
+  buildHtml(tdiv(class="timeline", role="feed", `aria-label`="Timeline")):
     if not results.beginning:
       renderNewer(results.query, parseUri(path).path)
 
