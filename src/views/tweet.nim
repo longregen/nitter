@@ -275,6 +275,18 @@ proc renderLocation*(tweet: Tweet): string =
       text place
   return $node
 
+proc renderArticle(article: Article; prefs: Prefs): VNode =
+  buildHtml(tdiv(class="article-body", role="article",
+                 `aria-label`=("Article: " & article.title))):
+    if article.title.len > 0:
+      h2(class="article-title", itemprop="headline"): text article.title
+    if article.coverImage.len > 0:
+      tdiv(class="article-cover"):
+        img(src=getPicUrl(article.coverImage), alt=article.title)
+    if article.text.len > 0:
+      tdiv(class="article-content", itemprop="articleBody", dir="auto"):
+        verbatim replaceUrls(article.text, prefs)
+
 proc renderTweet*(tweet: Tweet; prefs: Prefs; path: string; class=""; index=0;
                   last=false; showThread=false; mainTweet=false; afterTweet=false): VNode =
   var divClass = class
@@ -323,6 +335,9 @@ proc renderTweet*(tweet: Tweet; prefs: Prefs; path: string; class=""; index=0;
 
       p(class=tweetClass, dir="auto", itemprop="articleBody"):
         verbatim replaceUrls(tweet.text, prefs) & renderLocation(tweet)
+
+      if tweet.article.isSome:
+        renderArticle(tweet.article.get(), prefs)
 
       if tweet.attribution.isSome:
         renderAttribution(tweet.attribution.get(), prefs)
