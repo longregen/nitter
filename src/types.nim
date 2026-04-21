@@ -190,6 +190,12 @@ type
     likes*: int
     quotes*: int
 
+  Article* = object
+    id*: string
+    title*: string
+    coverImage*: string
+    text*: string
+
   Tweet* = ref object
     id*: int64
     threadId*: int64
@@ -214,6 +220,7 @@ type
     poll*: Option[Poll]
     gif*: Option[Gif]
     video*: Option[Video]
+    article*: Option[Article]
     photos*: seq[string]
 
   Tweets* = seq[Tweet]

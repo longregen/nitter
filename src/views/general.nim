@@ -20,7 +20,7 @@ proc renderNavbar(cfg: Config; req: Request; rss, canonical: string): VNode =
     path = $(parseUri(req.path) ? filterParams(req.params))
     if "/status/" in path: path.add "#m"
 
-  buildHtml(nav):
+  buildHtml(nav(`aria-label`="Main navigation")):
     tdiv(class="inner-nav"):
       tdiv(class="nav-item"):
         a(class="site-name", href="/"): text cfg.title
@@ -134,12 +134,13 @@ proc renderMain*(body: VNode; req: Request; cfg: Config; prefs=defaultPrefs;
     body:
       renderNavbar(cfg, req, rss, canonical)
 
-      tdiv(class="container"):
-        body
+      main(role="main"):
+        tdiv(class="container"):
+          body
 
   result = doctype & $node
 
 proc renderError*(error: string): VNode =
-  buildHtml(tdiv(class="panel-container")):
+  buildHtml(tdiv(class="panel-container", role="alert")):
     tdiv(class="error-panel"):
       span: verbatim error

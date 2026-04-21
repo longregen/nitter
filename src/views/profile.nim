@@ -13,7 +13,7 @@ proc renderStat(num: int; class: string; text=""): VNode =
       text insertSep($num, ',')
 
 proc renderUserCard*(user: User; prefs: Prefs): VNode =
-  buildHtml(tdiv(class="profile-card")):
+  buildHtml(tdiv(class="profile-card", role="complementary", `aria-label`=("Profile card for " & user.fullname))):
     tdiv(class="profile-card-info"):
       let
         url = getPicUrl(user.getUserPic())
@@ -56,7 +56,7 @@ proc renderUserCard*(user: User; prefs: Prefs): VNode =
         span(title=getJoinDateFull(user)):
           icon "calendar", getJoinDate(user)
 
-      tdiv(class="profile-card-extra-links"):
+      nav(class="profile-card-extra-links", `aria-label`="Profile stats"):
         ul(class="profile-statlist"):
           a(href="/" & user.username):
             renderStat(user.tweets, "posts", text="Tweets")

@@ -29,7 +29,7 @@ proc renderReplyThread(thread: Chain; prefs: Prefs; path: string): VNode =
       renderMoreReplies(thread)
 
 proc renderReplies*(replies: Result[Chain]; prefs: Prefs; path: string): VNode =
-  buildHtml(tdiv(class="replies", id="r")):
+  buildHtml(section(class="replies", id="r", `aria-label`="Replies")):
     for thread in replies.content:
       if thread.content.len == 0: continue
       renderReplyThread(thread, prefs, path)
@@ -40,8 +40,8 @@ proc renderReplies*(replies: Result[Chain]; prefs: Prefs; path: string): VNode =
 proc renderConversation*(conv: Conversation; prefs: Prefs; path: string): VNode =
   let hasAfter = conv.after.content.len > 0
   let threadId = conv.tweet.threadId
-  buildHtml(tdiv(class="conversation")):
-    tdiv(class="main-thread"):
+  buildHtml(tdiv(class="conversation", `aria-label`="Conversation thread")):
+    section(class="main-thread", `aria-label`="Main thread"):
       if conv.before.content.len > 0:
         tdiv(class="before-tweet thread-line"):
           let first = conv.before.content[0]

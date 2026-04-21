@@ -425,6 +425,51 @@ proc parsePhotoRail*(js: JsonNode): PhotoRail =
     if url.len == 0: continue
     result.add GalleryPhoto(url: url, tweetId: $t.id)
 
+proc parseArticle(js: JsonNode): Article =
+  result.id = js{"rest_id"}.getStr
+  if result.id.len == 0:
+    result.id = js{"id"}.getStr
+
+  result.title = js{"title"}.getStr
+
+  # cover image can appear in multiple locations
+  result.coverImage = js{"cover_media", "media_info", "original_img_url"}.getImageStr
+  if result.coverImage.len == 0:
+    result.coverImage = js{"cover_image", "media_info", "original_img_url"}.getImageStr
+  if result.coverImage.len == 0:
+    result.coverImage = js{"media_entity", "media_url_https"}.getImageStr
+
+  # rich text content: try multiple known structures
+  # 1) plain_text under rich_text
+  result.text = js{"rich_text", "plain_text"}.getStr
+
+  # 2) content_blocks array (paragraphs, headings, etc.)
+  if result.text.len == 0:
+    var parts: seq[string]
+    for block in js{"content_blocks"}:
+      let blockType = block{"type"}.getStr
+      let blockText = block{"text"}.getStr
+      if blockText.len > 0:
+        case blockType
+        of "heading":
+          parts.add "<h3>" & blockText & "</h3>"
+        of "paragraph", "":
+          parts.add "<p>" & blockText & "</p>"
+        of "list_item":
+          parts.add "<li>" & blockText & "</li>"
+        else:
+          parts.add "<p>" & blockText & "</p>"
+    if parts.len > 0:
+      result.text = parts.join("\n")
+
+  # 3) simple text field
+  if result.text.len == 0:
+    result.text = js{"text"}.getStr
+
+  # 4) preview_text as last resort
+  if result.text.len == 0:
+    result.text = js{"preview_text"}.getStr
+
 proc parseGraphTweet(js: JsonNode; isLegacy=false): Tweet =
   if js.kind == JNull:
     return Tweet()
@@ -461,6 +506,13 @@ proc parseGraphTweet(js: JsonNode; isLegacy=false): Tweet =
 
   with noteTweet, js{"note_tweet", "note_tweet_results", "result"}:
     result.expandNoteTweetEntities(noteTweet)
+
+  with articleJs, js{"article", "article_results", "result"}:
+    result.article = some parseArticle(articleJs)
+  # fallback: article_results at top level
+  if result.article.isNone:
+    with articleJs, js{"article_results", "result"}:
+      result.article = some parseArticle(articleJs)
 
   if result.quote.isSome:
     result.quote = some(parseGraphTweet(js{"quoted_status_result", "result"}, isLegacy))
